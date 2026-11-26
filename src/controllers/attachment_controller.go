@@ -583,29 +583,28 @@ func (ac *AttachmentController) buildImgproxyURL(
 	height *int,
 	format *string,
 ) string {
-	var baseURL = *ac.ImgproxyAddress + "/insecure/"
-	var resizePart string
-	if width != nil {
-		// width is provided, height is auto
-		resizePart += fmt.Sprintf("rs:fit:%d:0:0,", *width)
+	// imgproxy expects processing options as slash-separated URL parts:
+	// /insecure/<option>/<option>/plain/s3://<bucket>/<key>
+	options := make([]string, 0, 2)
+
+	switch {
+	case width != nil && height != nil:
+		options = append(options, fmt.Sprintf("rs:fit:%d:%d:0", *width, *height))
+	case width != nil:
+		options = append(options, fmt.Sprintf("rs:fit:%d:0:0", *width))
+	case height != nil:
+		options = append(options, fmt.Sprintf("rs:fit:0:%d:0", *height))
 	}
-	if height != nil {
-		// height is provided, width is auto
-		resizePart += fmt.Sprintf("rs:fit:0:%d:0,", *height)
+
+	outputFormat := "webp"
+	if format != nil && *format != "" {
+		outputFormat = *format
 	}
-	if format != nil {
-		// format is provided, convert to it
-		resizePart += fmt.Sprintf("f:%s,", *format)
-	}
-	formatPart := "webp"
-	if format != nil {
-		formatPart = *format
-	}
+	options = append(options, "f:"+outputFormat)
+
 	bucket := ac.S3DefaultBucket
+	key := strings.TrimPrefix(*attachment, "/")
+	s3Part := fmt.Sprintf("plain/s3://%s/%s", bucket, key)
 
-	// eleminate trailing / of attachment
-	*attachment = strings.TrimPrefix(*attachment, "/")
-	s3Part := fmt.Sprintf("/plain/s3://%s/%s", bucket, *attachment)
-
-	return baseURL + resizePart + formatPart + s3Part
+	return *ac.ImgproxyAddress + "/insecure/" + strings.Join(options, "/") + "/" + s3Part
 }
