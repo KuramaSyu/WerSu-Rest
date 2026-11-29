@@ -2340,6 +2340,12 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "boolean",
+                        "description": "Include activity from all users (default false: only the requesting actor)",
+                        "name": "all_users",
+                        "in": "query"
+                    },
+                    {
                         "enum": [
                             "history",
                             "most_used"

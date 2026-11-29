@@ -3246,6 +3246,11 @@ paths:
         in: query
         name: unique_per_day
         type: boolean
+      - description: 'Include activity from all users (default false: only the requesting
+          actor)'
+        in: query
+        name: all_users
+        type: boolean
       - description: history (default) or most_used
         enum:
         - history

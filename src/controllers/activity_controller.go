@@ -79,6 +79,7 @@ type GetActivityHistoryQuery struct {
 	Limit        *int32 `form:"limit"`
 	Offset       *int32 `form:"offset"`
 	UniquePerDay *bool  `form:"unique_per_day"`
+	AllUsers     bool   `form:"all_users"`
 
 	Mode      ActivityMode `form:"mode" enums:"history,most_used"`
 	Algorithm string       `form:"algorithm" enums:"MOST_USED_ALGORITHM_UNSPECIFIED,MOST_USED_ALGORITHM_COUNT,MOST_USED_ALGORITHM_LOG_COUNT"`
@@ -194,6 +195,7 @@ func activityFilterFromQuery(query GetActivityHistoryQuery, actions []string, di
 // @Param limit query int false "Maximum results to return"
 // @Param offset query int false "Pagination offset"
 // @Param unique_per_day query bool false "Collapse repeats to one per (actor, day) before scoring"
+// @Param all_users query bool false "Include activity from all users (default false: only the requesting actor)"
 // @Param mode query string false "history (default) or most_used" Enums(history,most_used)
 // @Param algorithm query string false "Scoring algorithm for mode=most_used" Enums(MOST_USED_ALGORITHM_COUNT,MOST_USED_ALGORITHM_LOG_COUNT)
 // @Success 200 {object} []ActivityReply
@@ -231,7 +233,7 @@ func (ac *ActivityController) GetActivityHistory(c *gin.Context) {
 
 	switch mode {
 	case ActivityModeHistory:
-		entries, err := ac.streamHistory(c, user.ID, filter)
+		entries, err := ac.streamHistory(c, user.ID, filter, query.AllUsers)
 		if err != nil {
 			setActivityGRPCError(c, err, "fetch activity history")
 			return
@@ -258,10 +260,11 @@ func (ac *ActivityController) GetActivityHistory(c *gin.Context) {
 // streamHistory opens a GetActivityHistory stream and collects every entry into
 // a slice. Errors from the gRPC stream itself are treated as EOF so partial
 // responses are still returned to the client.
-func (ac *ActivityController) streamHistory(c *gin.Context, userID string, filter *proto.ActivityFilter) ([]ActivityReply, error) {
+func (ac *ActivityController) streamHistory(c *gin.Context, userID string, filter *proto.ActivityFilter, allUsers bool) ([]ActivityReply, error) {
 	stream, err := (*ac.ActivityService).GetActivityHistory(c, &proto.GetActivityHistoryRequest{
-		UserId: userID,
-		Filter: filter,
+		UserId:   userID,
+		Filter:   filter,
+		AllUsers: allUsers,
 	})
 	if err != nil {
 		return nil, err

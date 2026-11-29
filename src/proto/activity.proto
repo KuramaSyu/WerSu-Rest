@@ -63,6 +63,10 @@ message ActivityFilter {
 message GetActivityHistoryRequest {
     string user_id = 1;
     ActivityFilter filter = 2;
+    // When false (the default), history is scoped to the requesting
+    // actor.  When true, activity for every user is returned for the
+    // resolved notes/directories; ``user_id`` still gates permissions.
+    bool all_users = 3;
 }
 
 // Request for GetMostUsedActivity.
