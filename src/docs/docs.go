@@ -1899,7 +1899,7 @@ const docTemplate = `{
         },
         "/directories/activity": {
             "get": {
-                "description": "Fetch latest note activity for a directory (or root when directory_id is omitted) via gRPC service",
+                "description": "Fetch latest note activity for one or more directories (or root when no directory is given) via gRPC service. Children of every selected directory are always resolved.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1912,9 +1912,13 @@ const docTemplate = `{
                 "summary": "Get directory activity",
                 "parameters": [
                     {
-                        "type": "string",
-                        "description": "Directory ID (fallback)",
-                        "name": "directory_id",
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "One or more directory IDs to include (children resolved automatically)",
+                        "name": "directory_ids",
                         "in": "query"
                     },
                     {
@@ -2100,7 +2104,7 @@ const docTemplate = `{
         },
         "/directories/{id}/activity": {
             "get": {
-                "description": "Fetch latest note activity for a directory (or root when directory_id is omitted) via gRPC service",
+                "description": "Fetch latest note activity for one or more directories (or root when no directory is given) via gRPC service. Children of every selected directory are always resolved.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2119,9 +2123,13 @@ const docTemplate = `{
                         "in": "path"
                     },
                     {
-                        "type": "string",
-                        "description": "Directory ID (fallback)",
-                        "name": "directory_id",
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "One or more directory IDs to include (children resolved automatically)",
+                        "name": "directory_ids",
                         "in": "query"
                     },
                     {

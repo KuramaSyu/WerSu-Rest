@@ -372,11 +372,16 @@ message GetNoteVersionsRequest {
 }
 
 message GetDirectoryActivityRequest {
-    optional string directory_id = 1;
+    // Field 1 was the deprecated singular directory selector; use directory_ids.
+    reserved 1;
+    reserved "directory_id";
     optional int32 max_depth = 2;
     optional int32 limit = 3;
     optional int32 offset = 4;
     string user_id = 5;
+    // Multiple root directories. Their subtrees are always resolved
+    // (children included) exactly like the single-directory form.
+    repeated string directory_ids = 6;
 }
 
 message NoteVersionContent {

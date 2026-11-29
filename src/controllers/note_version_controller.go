@@ -49,10 +49,9 @@ type GetNoteVersionsQuery struct {
 }
 
 type GetDirectoryActivityQuery struct {
-	DirectoryId *string `form:"directory_id" binding:"omitempty"`
-	MaxDepth    *int32  `form:"max_depth" binding:"omitempty"`
-	Limit       *int32  `form:"limit" binding:"omitempty"`
-	Offset      *int32  `form:"offset" binding:"omitempty"`
+	MaxDepth *int32 `form:"max_depth" binding:"omitempty"`
+	Limit    *int32 `form:"limit" binding:"omitempty"`
+	Offset   *int32 `form:"offset" binding:"omitempty"`
 }
 
 func noteVersionSummaryReplyFromProto(summary *proto.NoteVersionSummary) NoteVersionSummaryReply {
@@ -238,12 +237,12 @@ func (uc *NoteVersionController) RestoreNoteVersion(c *gin.Context) {
 
 // GetDirectoryActivity godoc
 // @Summary Get directory activity
-// @Description Fetch latest note activity for a directory (or root when directory_id is omitted) via gRPC service
+// @Description Fetch latest note activity for one or more directories (or root when no directory is given) via gRPC service. Children of every selected directory are always resolved.
 // @Tags directories
 // @Accept json
 // @Produce json
 // @Param id path string false "Directory ID"
-// @Param directory_id query string false "Directory ID (fallback)"
+// @Param directory_ids query []string false "One or more directory IDs to include (children resolved automatically)"
 // @Param max_depth query int false "Maximum recursion depth"
 // @Param limit query int false "Maximum results to return"
 // @Param offset query int false "Pagination offset"
@@ -266,24 +265,21 @@ func (uc *NoteVersionController) GetDirectoryActivity(c *gin.Context) {
 		return
 	}
 
-	directoryId := c.Params.ByName("id")
-	if directoryId == "" {
-		directoryId = ""
-	}
-
-	var directoryIdPtr *string
-	if directoryId != "" {
-		directoryIdPtr = &directoryId
-	} else {
-		directoryIdPtr = query.DirectoryId
+	// Repeated query params must be read via QueryArray: gin's struct
+	// binder does not handle repeated keys.
+	directoryIds := c.QueryArray("directory_ids")
+	if pathId := c.Params.ByName("id"); pathId != "" {
+		// The path-scoped endpoint targets exactly that directory; it
+		// keeps taking precedence over query parameters as before.
+		directoryIds = []string{pathId}
 	}
 
 	grpcRequest := proto.GetDirectoryActivityRequest{
-		DirectoryId: directoryIdPtr,
-		MaxDepth:    query.MaxDepth,
-		Limit:       query.Limit,
-		Offset:      query.Offset,
-		UserId:      user.ID,
+		DirectoryIds: directoryIds,
+		MaxDepth:     query.MaxDepth,
+		Limit:        query.Limit,
+		Offset:       query.Offset,
+		UserId:       user.ID,
 	}
 
 	stream, err := (*uc.NoteVersionService).GetDirectoryActivity(c, &grpcRequest)

@@ -241,8 +241,8 @@ func TestGetDirectoryActivity(t *testing.T) {
 
 	client := &mockNoteVersionServiceClient{}
 	client.getDirectoryActivity = func(ctx context.Context, in *proto.GetDirectoryActivityRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[proto.NoteVersionSummary], error) {
-		if in.DirectoryId == nil || *in.DirectoryId != "dir-1" {
-			t.Fatalf("expected directory_id dir-1, got %v", in.DirectoryId)
+		if len(in.DirectoryIds) != 1 || in.DirectoryIds[0] != "dir-1" {
+			t.Fatalf("expected directory_ids [dir-1], got %v", in.DirectoryIds)
 		}
 		if in.MaxDepth == nil || *in.MaxDepth != 3 {
 			t.Fatalf("expected max_depth 3, got %v", in.MaxDepth)
@@ -279,6 +279,33 @@ func TestGetDirectoryActivity(t *testing.T) {
 
 	if payload[0].VersionId != "version-10" || payload[0].NoteId != "note-10" {
 		t.Fatalf("unexpected first entry payload: %+v", payload[0])
+	}
+}
+
+func TestGetDirectoryActivityMultipleDirectories(t *testing.T) {
+	stream := &mockNoteVersionStream{}
+
+	client := &mockNoteVersionServiceClient{}
+	client.getDirectoryActivity = func(ctx context.Context, in *proto.GetDirectoryActivityRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[proto.NoteVersionSummary], error) {
+		want := []string{"dir-1", "dir-2"}
+		if len(in.DirectoryIds) != len(want) {
+			t.Fatalf("expected directory_ids %v, got %v", want, in.DirectoryIds)
+		}
+		for i, id := range want {
+			if in.DirectoryIds[i] != id {
+				t.Fatalf("expected directory_ids %v, got %v", want, in.DirectoryIds)
+			}
+		}
+		return stream, nil
+	}
+
+	router := setupNoteVersionRouter(client)
+	request := httptest.NewRequest(http.MethodGet, "/api/directories/activity?directory_ids=dir-1&directory_ids=dir-2&limit=5", nil)
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, request)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("expected status 200, got %d", response.Code)
 	}
 }
 

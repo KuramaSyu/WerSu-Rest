@@ -3027,17 +3027,21 @@ paths:
     get:
       consumes:
       - application/json
-      description: Fetch latest note activity for a directory (or root when directory_id
-        is omitted) via gRPC service
+      description: Fetch latest note activity for one or more directories (or root
+        when no directory is given) via gRPC service. Children of every selected directory
+        are always resolved.
       parameters:
       - description: Directory ID
         in: path
         name: id
         type: string
-      - description: Directory ID (fallback)
+      - collectionFormat: csv
+        description: One or more directory IDs to include (children resolved automatically)
         in: query
-        name: directory_id
-        type: string
+        items:
+          type: string
+        name: directory_ids
+        type: array
       - description: Maximum recursion depth
         in: query
         name: max_depth
@@ -3125,13 +3129,17 @@ paths:
     get:
       consumes:
       - application/json
-      description: Fetch latest note activity for a directory (or root when directory_id
-        is omitted) via gRPC service
+      description: Fetch latest note activity for one or more directories (or root
+        when no directory is given) via gRPC service. Children of every selected directory
+        are always resolved.
       parameters:
-      - description: Directory ID (fallback)
+      - collectionFormat: csv
+        description: One or more directory IDs to include (children resolved automatically)
         in: query
-        name: directory_id
-        type: string
+        items:
+          type: string
+        name: directory_ids
+        type: array
       - description: Maximum recursion depth
         in: query
         name: max_depth
